@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viaje Espacial Personalizado 🌌</title>
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+    font-family:Arial, sans-serif;
+    color:white;
+}
+
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:0;
+}
+
+.start-btn{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    padding:15px 30px;
+    font-size:18px;
+    border:none;
+    border-radius:30px;
+    background:#ff2e63;
+    color:white;
+    cursor:pointer;
+    z-index:5;
+}
+
+.universe{
+    position:absolute;
+    width:100%;
+    height:100%;
+    display:none;
+    perspective:1200px;
+    z-index:1;
+}
+
+.planet{
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:220px;
+    height:220px;
+    border-radius:50%;
+    overflow:hidden;
+    box-shadow:
+        inset -20px -20px 50px rgba(0,0,0,0.6),
+        inset 20px 20px 50px rgba(255,255,255,0.2),
+        0 0 60px #00f2fe;
+    transform-style:preserve-3d;
+    transform:translate(-50%,-50%) rotateX(0deg) rotateY(0deg);
+    transition:transform 0.1s;
+}
+
+.ring{
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:350px;
+    height:350px;
+    border:2px solid rgba(255, 200, 255, 0.4);
+    border-radius:50%;
+    transform:translate(-50%,-50%) rotateX(60deg);
+}
+
+.orbit-word{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform-origin:0 0;
+    color:#ff9de2;
+    font-size:18px;
+    text-shadow:0 0 10px pink;
+    pointer-events:none;
+    transition:0.05s;
+}
+
+#planetText{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    color:white;
+    font-size:20px;
+    font-weight:bold;
+    text-shadow:0 0 10px pink;
+    text-align:center;
+    pointer-events:none;
+    z-index:2;
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<button class="start-btn" onclick="startJourney()">Sígueme en este viaje 🚀</button>
+
+<div class="universe" id="universe">
+    <div class="planet" id="planet">
+        <!-- Imagen del planeta -->
+        <img id="planetImage" src="foto.jpeg" alt="Planeta" style="
+            width:100%;
+            height:100%;
+            object-fit:cover;
+            position:absolute;
+            top:0;
+            left:0;
+        ">
+        <!-- Texto sobre el planeta -->
+        <div id="planetText">Para mi niña linda 🩵</div>
+    </div>
+    <div class="ring" id="ring"></div>
+</div>
+
+<audio autoplay loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// 🌌 Fondo estrellas y partículas
+const canvas = document.getElementById("stars");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let stars = [];
+let shootingStars = [];
+for(let i=0;i<600;i++){
+    stars.push({
+        x: Math.random()*canvas.width - canvas.width/2,
+        y: Math.random()*canvas.height - canvas.height/2,
+        z: Math.random()*canvas.width
+    });
+}
+
+function generateShootingStar(){
+    shootingStars.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height/2,
+        len: Math.random()*150+50,
+        speed: Math.random()*8+4
+    });
+}
+setInterval(generateShootingStar, 2000);
+
+function animateStars(){
+    ctx.fillStyle="black";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    for(let star of stars){
+        star.z -= 2;
+        if(star.z <= 0) star.z = canvas.width;
+        let k = 128.0 / star.z;
+        let x = star.x * k + canvas.width/2;
+        let y = star.y * k + canvas.height/2;
+        let size = (1 - star.z/canvas.width)*3;
+        ctx.fillStyle="white";
+        ctx.fillRect(x,y,size,size);
+    }
+
+    for(let i=shootingStars.length-1;i>=0;i--){
+        let s = shootingStars[i];
+        ctx.strokeStyle="white";
+        ctx.lineWidth=2;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - s.len, s.y + s.len/4);
+        ctx.stroke();
+        s.x += s.speed;
+        s.y += s.speed/4;
+        if(s.x>canvas.width || s.y>canvas.height){
+            shootingStars.splice(i,1);
+        }
+    }
+
+    requestAnimationFrame(animateStars);
+}
+animateStars();
+
+// 🚀 Mostrar universo
+function startJourney(){
+    document.querySelector(".start-btn").style.display="none";
+    document.getElementById("universe").style.display="block";
+    createOrbitWords3D();
+}
+
+// 🪐 Planeta 3D interactivo con texto
+const planet = document.getElementById("planet");
+const ring = document.getElementById("ring");
+const planetText = document.getElementById("planetText");
+let zoom = 1;
+
+document.addEventListener("mousemove", (e)=>{
+    let x = (e.clientX / window.innerWidth - 0.5) * 40;
+    let y = (e.clientY / window.innerHeight - 0.5) * 40;
+
+    planet.style.transform = `translate(-50%, -50%) scale(${zoom}) rotateX(${-y}deg) rotateY(${x}deg)`;
+    ring.style.transform = `translate(-50%, -50%) scale(${zoom}) rotateX(60deg) rotateY(${x}deg)`;
+    planetText.style.transform = `translate(-50%, -50%) rotateX(${-y}deg) rotateY(${x}deg)`;
+});
+
+document.addEventListener("touchmove", (e)=>{
+    let touch = e.touches[0];
+    let x = (touch.clientX / window.innerWidth - 0.5) * 40;
+    let y = (touch.clientY / window.innerHeight - 0.5) * 40;
+
+    planet.style.transform = `translate(-50%, -50%) scale(${zoom}) rotateX(${-y}deg) rotateY(${x}deg)`;
+    ring.style.transform = `translate(-50%, -50%) scale(${zoom}) rotateX(60deg) rotateY(${x}deg)`;
+    planetText.style.transform = `translate(-50%, -50%) rotateX(${-y}deg) rotateY(${x}deg)`;
+});
+
+document.addEventListener("wheel", (e)=>{
+    zoom += e.deltaY * -0.001;
+    zoom = Math.min(Math.max(0.5, zoom), 2);
+});
+
+// 💞 Palabras orbitando 3D
+const words = [
+"Amor","Mi niña","Cosita","Eres la mejor","Eres magia",
+"Te amo hasta el infinito","eres mi estrella","Te adoro","Eres una gran mujer",
+"Eres mi luz","Mi mocosa","Mi concentida","Ternura","Lo mas rico",
+"Lo mas sexi","El amor de mi vida","cosa hermosa","🩵","🤩","😈","😘","🥰","😍","🩵","🩵","🥰","🤩","😈","😘","🥰","😍"
+];
+
+function createOrbitWords3D(){
+    const universe = document.getElementById("universe");
+    const radius = 350;
+
+    words.forEach((text)=>{
+        let span = document.createElement("div");
+        span.className="orbit-word";
+        span.innerText = text;
+
+        let angle = Math.random()*2*Math.PI;
+        let heightAngle = Math.random()*2*Math.PI;
+        const speed = 0.01 + Math.random()*0.0020;
+
+        function animateWord(){
+            angle += speed;
+            heightAngle += speed/2;
+            let x = radius * Math.cos(angle) * Math.cos(heightAngle);
+            let y = radius * Math.sin(heightAngle);
+            let z = radius * Math.sin(angle) * Math.cos(heightAngle);
+
+            let scale = 1 + z/1000;
+            let blur = Math.max(0, 5 - (z/50));
+            span.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+            span.style.filter = `blur(${blur}px)`;
+            span.style.zIndex = Math.floor(z);
+            requestAnimationFrame(animateWord);
+        }
+        animateWord();
+        universe.appendChild(span);
+    });
+}
+</script>
+
+</body>
+</html>
